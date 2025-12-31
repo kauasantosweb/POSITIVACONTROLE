@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Clínica Positiva | Controle Semanal</title>
+
+<!-- ÍCONE DO SITE -->
+<link rel="icon" type="image/png" href="img/logo1.jpg">
+
+<!-- jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<!-- Fonte -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+* {
+    box-sizing: border-box;
+    font-family: 'Inter', sans-serif;
+}
+
+body {
+    background: linear-gradient(180deg, #eef4ff, #f7faff);
+    padding: 40px 20px;
+    color: #1e293b;
+}
+
+/* HEADER */
+header {
+    max-width: 1200px;
+    margin: auto;
+    margin-bottom: 40px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.logo {
+    width: 70px;
+    height: 70px;
+    border-radius: 16px;
+    background: #ffffff;
+    padding: 10px;
+    box-shadow: 0 10px 25px rgba(30,64,175,0.15);
+    transition: 0.3s ease;
+}
+
+.logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* INTERAÇÃO */
+.logo:hover {
+    transform: scale(1.08) rotate(-2deg);
+}
+
+header h1 {
+    font-size: 28px;
+    font-weight: 600;
+    color: #1e40af;
+}
+
+header p {
+    color: #475569;
+    margin-top: 4px;
+}
+
+.container {
+    max-width: 1200px;
+    margin: auto;
+}
+
+/* FORM */
+form {
+    background: #ffffff;
+    padding: 24px;
+    border-radius: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 40px;
+    box-shadow: 0 12px 30px rgba(30,64,175,0.08);
+}
+
+input, select {
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid #dbeafe;
+    font-size: 14px;
+    outline: none;
+    background: #f8fbff;
+}
+
+input:focus, select:focus {
+    border-color: #2563eb;
+    background: #ffffff;
+}
+
+button {
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(135deg, #2563eb, #1e40af);
+    color: #fff;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: 0.9;
+}
+
+/* CARD */
+.profissional {
+    background: #ffffff;
+    padding: 24px;
+    border-radius: 18px;
+    margin-bottom: 30px;
+    box-shadow: 0 14px 35px rgba(30,64,175,0.1);
+}
+
+.profissional h2 {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: #1e3a8a;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th {
+    text-align: left;
+    font-size: 13px;
+    font-weight: 500;
+    color: #64748b;
+    padding-bottom: 10px;
+}
+
+td {
+    padding: 12px 6px;
+    border-top: 1px solid #e2e8f0;
+    font-size: 14px;
+}
+
+.total {
+    margin-top: 16px;
+    text-align: right;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.total span {
+    color: #2563eb;
+}
+
+.btn-pdf {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 10px;
+    background: #0f172a;
+    color: #fff;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">
+        <img src="img/logo1.jpg" alt="Logo Clínica Positiva">
+    </div>
+    <div>
+        <h1>Clínica Positiva</h1>
+        <p>Controle semanal de atendimentos por profissional</p>
+    </div>
+</header>
+
+<div class="container">
+
+<form id="formConsulta">
+    <input type="text" id="profissional" placeholder="Nome do profissional" required>
+    <input type="text" id="paciente" placeholder="Nome do paciente" required>
+
+    <select id="especialidade" required>
+        <option value="">Especialidade</option>
+        <option>Psicologia</option>
+        <option>Psicopedagogia</option>
+        <option>Terapia Alimentar</option>
+        <option>Fonoaudiologia</option>
+        <option>Avaliação Neuropsicológica</option>
+        <option>Psicomotricidade</option>
+    </select>
+
+    <input type="number" id="valor" placeholder="Valor (R$)" required>
+    <button type="submit">Adicionar atendimento</button>
+</form>
+
+<div id="listaProfissionais"></div>
+
+</div>
+
+<script>
+const profissionais = {};
+
+document.getElementById("formConsulta").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const nome = profissional.value.trim();
+    const pacienteNome = paciente.value;
+    const esp = especialidade.value;
+    const val = parseFloat(valor.value);
+
+    if (!profissionais[nome]) {
+        profissionais[nome] = { consultas: [], total: 0 };
+        criarCard(nome);
+    }
+
+    profissionais[nome].consultas.push({ pacienteNome, esp, val });
+    profissionais[nome].total += val;
+
+    atualizarTabela(nome);
+    this.reset();
+});
+
+function criarCard(nome) {
+    const div = document.createElement("div");
+    div.className = "profissional";
+    div.id = nome;
+
+    div.innerHTML = `
+        <h2>${nome}</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Paciente</th>
+                    <th>Especialidade</th>
+                    <th>Valor</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <div class="total">
+            Total da semana: R$ <span>0.00</span>
+        </div>
+        <button class="btn-pdf" onclick="gerarPDF('${nome}')">
+            Gerar PDF
+        </button>
+    `;
+
+    document.getElementById("listaProfissionais").appendChild(div);
+}
+
+function atualizarTabela(nome) {
+    const card = document.getElementById(nome);
+    const tbody = card.querySelector("tbody");
+    tbody.innerHTML = "";
+
+    profissionais[nome].consultas.forEach(c => {
+        tbody.innerHTML += `
+            <tr>
+                <td>${c.pacienteNome}</td>
+                <td>${c.esp}</td>
+                <td>R$ ${c.val.toFixed(2)}</td>
+            </tr>
+        `;
+    });
+
+    card.querySelector(".total span").innerText =
+        profissionais[nome].total.toFixed(2);
+}
+
+/* PDF */
+function gerarPDF(nome) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    let y = 20;
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(18);
+    doc.text("Clínica Positiva", 105, y, { align: "center" });
+
+    y += 10;
+    doc.setFontSize(12);
+    doc.text("Relatório Semanal de Atendimentos", 105, y, { align: "center" });
+
+    y += 15;
+    doc.text(`Profissional: ${nome}`, 14, y);
+
+    y += 10;
+    doc.text("Paciente", 14, y);
+    doc.text("Especialidade", 80, y);
+    doc.text("Valor (R$)", 170, y, { align: "right" });
+
+    y += 6;
+    doc.line(14, y, 196, y);
+    y += 6;
+
+    profissionais[nome].consultas.forEach(c => {
+        doc.text(c.pacienteNome, 14, y);
+        doc.text(c.esp, 80, y);
+        doc.text(c.val.toFixed(2), 170, y, { align: "right" });
+        y += 7;
+    });
+
+    y += 10;
+    doc.line(14, y, 196, y);
+    y += 8;
+
+    doc.setFont("helvetica", "bold");
+    doc.text(
+        `Total da semana: R$ ${profissionais[nome].total.toFixed(2)}`,
+        170,
+        y,
+        { align: "right" }
+    );
+
+    doc.save(`Relatorio_${nome}.pdf`);
+}
+</script>
+
+</body>
+</html>
